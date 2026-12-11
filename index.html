@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="RA問診">
 <link rel="manifest" href="manifest.json">
 <title>RA問診 iPad入力画面（確認用）</title>
-<meta name="claude:search" content="関節リウマチ外来で患者さんがiPadに入力する問診画面の試作です。受付番号の入力、疼痛VASと患者全般VASのスライダー、HAQ形式の日常生活動作の質問（文言は仮）、Macへ送るボタンがあります。白地に青いボタンの、大きな文字のフォーム画面です。">
+<meta name="claude:search" content="関節リウマチ外来で患者さんがiPadに入力する問診画面の試作です。受付番号の入力、疼痛VAS・患者全般VAS・気分VASのスライダー、HAQ形式の日常生活動作の質問、Macへ送るボタンがあります。白地に青いボタンの、大きな文字のフォーム画面です。">
 <style>
 /* VOICE: clinical, calm, large type for patients
    IDEA: a paper questionnaire on a clipboard
@@ -46,16 +46,13 @@ pre{background:light-dark(#f0f0f0,#2a3037);padding:12px;border-radius:8px;font-s
 .choices label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px;border:1px solid var(--sub);border-radius:10px;font-size:15px;line-height:1.3;cursor:pointer}
 .choices input{position:absolute;opacity:0;pointer-events:none}
 .choices label:has(input:checked){background:var(--pick);border-color:var(--btn);font-weight:700}
-.aids{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:16px}
-.aids label{display:flex;align-items:center;gap:8px;min-height:44px}
-.aids input{width:24px;height:24px}
 .placeholder{color:var(--sub)}
 @media(max-width:600px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <main>
-<p class="banner">確認用の試作です。HAQの質問文と答えの言葉は、正式な日本語版の文言に差し替える前の「仮」です。この確認用ページでは「Macへ送る」は押せません（本番用のページで使えます）。</p>
+<p class="banner">確認用の試作です。質問文は病院の「患者さま評価ワークシート」の文言です。この確認用ページでは「Macへ送る」は押せません（本番用のページで使えます）。</p>
 
 <!-- 画面A：スタッフが受付番号を入れる -->
 <div class="screen active" id="screenStaff">
@@ -71,16 +68,22 @@ pre{background:light-dark(#f0f0f0,#2a3037);padding:12px;border-radius:8px;font-s
 <div class="screen" id="screenVas">
   <h1>今日の状態を教えてください</h1>
   <div class="card">
-    <p class="q">① この1週間の関節の<b>痛み</b>は、どのくらいでしたか？<br>線の上の、あてはまる位置に印を動かしてください。</p>
+    <p class="q"><b>患者さまによる疼痛評価</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
     <input type="range" id="painVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="痛み">
-    <div class="ends"><span>痛みなし</span><span>これ以上ない痛み</span></div>
+    <div class="ends"><span>痛み無し</span><span>これまでに感じた最大の痛み</span></div>
     <div class="hint" id="painHint">まだ入力されていません</div>
   </div>
   <div class="card">
-    <p class="q">② リウマチの病気全体として、この1週間の<b>調子</b>はどうでしたか？</p>
+    <p class="q"><b>患者さまによる疾患活動性の全般的評価</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
     <input type="range" id="ptgaVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="全体の調子">
-    <div class="ends"><span>とても良い</span><span>とても悪い</span></div>
+    <div class="ends"><span>具合の悪い所が全くない</span><span>これまでで最も具合が悪い</span></div>
     <div class="hint" id="ptgaHint">まだ入力されていません</div>
+  </div>
+  <div class="card">
+    <p class="q"><b>今日のあなたの気分は？</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
+    <input type="range" id="moodVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="今日の気分">
+    <div class="ends"><span>幸せ</span><span>悲しい</span></div>
+    <div class="hint" id="moodHint">まだ入力されていません</div>
   </div>
   <button id="toHaqBtn" disabled>次へ（日常生活の質問）</button>
 </div>
@@ -120,31 +123,46 @@ pre{background:light-dark(#f0f0f0,#2a3037);padding:12px;border-radius:8px;font-s
 //   HAQは8つのカテゴリー・20項目、答えは0〜3の4段階です。
 // =====================================================================
 const HAQ_TEXT = {
-  intro: '（仮）この1週間のふだんの様子について、いちばん近いものを1つずつ選んでください。',
-  answers: ['（仮）困難なくできる', '（仮）少し難しい', '（仮）かなり難しい', '（仮）できない'],
-  aidLabel: '（仮）道具を使っている',
-  helpLabel: '（仮）人に手伝ってもらっている',
+  // 出典：病院の「患者さま評価ワークシート」（用紙に出典・配布元の記載なし）
+  intro: 'それぞれの質問に、いちばん近いものを1つ選んでください。',   // ※この1文は用紙になく、こちらで足したもの
+  answers: ['何の困難もない', '幾らか困難である', 'かなり困難である', 'できない'],
   categories: [
-    { id: 'dressing', title: '1. （仮）着替えと身だしなみ', items: 2 },
-    { id: 'arising',  title: '2. （仮）起き上がり',         items: 2 },
-    { id: 'eating',   title: '3. （仮）食事',               items: 3 },
-    { id: 'walking',  title: '4. （仮）歩行',               items: 2 },
-    { id: 'hygiene',  title: '5. （仮）衛生',               items: 3 },
-    { id: 'reach',    title: '6. （仮）手を伸ばす動作',     items: 2 },
-    { id: 'grip',     title: '7. （仮）握る動作',           items: 3 },
-    { id: 'activity', title: '8. （仮）日常の用事',         items: 3 }
-  ],
-  // 各項目の質問文（カテゴリーの順に、上の items の数だけ）
-  itemText: {}
+    { id: 'dressing', title: '衣服着脱、及び身支度', items: [
+      '靴ひもを結び、ボタン掛けも含め自分で身支度できますか',
+      '自分で洗髪できますか' ] },
+    { id: 'arising', title: '起立', items: [
+      '肘無し、背もたれの垂直な椅子から立ち上がれますか',
+      '就寝、起床の動作ができますか' ] },
+    { id: 'eating', title: '食事', items: [
+      '皿の肉を切る事ができますか',
+      'いっぱいに水が入っている茶碗やコップを口元まで運べますか',
+      '新しい牛乳のパックの口を開けれますか' ] },
+    { id: 'walking', title: '歩行', items: [
+      '戸外で平坦な地面を歩けますか',
+      '階段を5段登れますか' ] },
+    { id: 'hygiene', title: '衛生', items: [
+      '身体全体を洗いタオルで拭く事ができますか',
+      '浴槽につかる事ができますか',
+      'トイレに座ったり立ったりできますか' ] },
+    { id: 'reach', title: '伸展', items: [
+      '頭上にある2kgぐらいの物に手を伸ばして掴み、下に降ろせますか',
+      '腰を曲げ床にある衣類を拾いあげれますか' ] },
+    { id: 'grip', title: '握力', items: [
+      '自動車のドアを開けれますか',
+      '開封済の広口のビンの蓋を開けれますか',
+      '蛇口の開閉ができますか' ] },
+    { id: 'activity', title: '活動', items: [
+      '用事や買物で出掛ける事ができますか',
+      '車の乗り降りが出来ますか',
+      '掃除機をかけたり、庭掃除などの家事が出来ますか' ] }   // ※最後の「すか」は写真で切れていたため推定
+  ]
 };
-HAQ_TEXT.categories.forEach((c, ci) => {
-  HAQ_TEXT.itemText[c.id] = Array.from({ length: c.items }, (_, i) => `（仮）質問${ci + 1}-${i + 1}：正式な質問文がここに入ります`);
-});
 
 // ---------------------------------------------------------------------
 // HAQ-DI の計算（出典：Stanford HAQ 説明書）
 // ・カテゴリーの点 = そのカテゴリーの項目のうち最高点
-// ・道具または介助を使うカテゴリーは、点が2未満なら2に引き上げ
+// ・病院の用紙に「道具・介助」の欄がないため、2点への引き上げは行わない
+//   （説明書でいう、補助具による調整をしない計算）
 // ・6カテゴリー以上の回答が必要。合計 ÷ 回答したカテゴリー数
 // ---------------------------------------------------------------------
 function haqDI(ans) {
@@ -153,7 +171,6 @@ function haqDI(ans) {
     const vals = ans[c.id].items.filter(v => v !== null);
     if (vals.length === 0) continue;
     let s = Math.max(...vals);
-    if ((ans[c.id].aid || ans[c.id].help) && s < 2) s = 2;
     sum += s; n++;
   }
   return n >= 6 ? Math.round(sum / n * 1000) / 1000 : null;
@@ -168,7 +185,7 @@ let record = null;
 let haqAns = {};
 function resetHaq() {
   haqAns = {};
-  HAQ_TEXT.categories.forEach(c => { haqAns[c.id] = { items: Array(c.items).fill(null), aid: false, help: false }; });
+  HAQ_TEXT.categories.forEach(c => { haqAns[c.id] = { items: Array(c.items.length).fill(null) }; });
 }
 
 const show = id => {
@@ -186,7 +203,7 @@ function buildHaq() {
     const card = document.createElement('div');
     card.className = 'card';
     const h = document.createElement('h2'); h.textContent = c.title; card.appendChild(h);
-    HAQ_TEXT.itemText[c.id].forEach((txt, i) => {
+    c.items.forEach((txt, i) => {
       const item = document.createElement('div'); item.className = 'item';
       const p = document.createElement('p'); p.className = 'itext'; p.textContent = txt; item.appendChild(p);
       const ch = document.createElement('div'); ch.className = 'choices';
@@ -200,15 +217,6 @@ function buildHaq() {
       });
       item.appendChild(ch); card.appendChild(item);
     });
-    const aids = document.createElement('div'); aids.className = 'aids';
-    [['aid', HAQ_TEXT.aidLabel], ['help', HAQ_TEXT.helpLabel]].forEach(([key, label]) => {
-      const lab = document.createElement('label');
-      const cb = document.createElement('input'); cb.type = 'checkbox';
-      cb.addEventListener('change', () => { haqAns[c.id][key] = cb.checked; });
-      lab.appendChild(cb); lab.appendChild(document.createTextNode(label));
-      aids.appendChild(lab);
-    });
-    card.appendChild(aids);
     area.appendChild(card);
   });
   updateHaqLeft();
@@ -225,29 +233,31 @@ receipt.addEventListener('input', () => { $('startBtn').disabled = receipt.value
 $('startBtn').addEventListener('click', () => show('screenVas'));
 
 // 画面B
-const touched = { painVas: false, ptgaVas: false };
+const touched = { painVas: false, ptgaVas: false, moodVas: false };
 const setup = (id, hintId) => {
   const s = $(id);
   s.addEventListener('input', () => {
     touched[id] = true; s.classList.remove('untouched');
     $(hintId).textContent = '入力しました'; $(hintId).classList.add('ok');
-    $('toHaqBtn').disabled = !(touched.painVas && touched.ptgaVas);
+    $('toHaqBtn').disabled = !(touched.painVas && touched.ptgaVas && touched.moodVas);
   });
 };
-setup('painVas', 'painHint'); setup('ptgaVas', 'ptgaHint');
+setup('painVas', 'painHint'); setup('ptgaVas', 'ptgaHint'); setup('moodVas', 'moodHint');
 $('toHaqBtn').addEventListener('click', () => show('screenHaq'));
 
 // 画面C → D
 $('haqDoneBtn').addEventListener('click', () => {
   record = {
-    format: 'ra-intake-v2',
+    format: 'ra-intake-v4',
     receiptNo: receipt.value.trim(),
     recordedAt: new Date().toISOString(),
     painVas_mm: Number($('painVas').value),
     ptgaVas_mm: Number($('ptgaVas').value),
-    haq: JSON.parse(JSON.stringify(haqAns)),   // 各項目の答えと、道具・介助のチェック
+    moodVas_mm: Number($('moodVas').value),     // 今日の気分 0（幸せ）〜100（悲しい）
+    haq: JSON.parse(JSON.stringify(haqAns)),   // 各項目の答え（0〜3）
     haqDI: haqDI(haqAns),
-    haqWordingIsDraft: true                    // 正式な文言に差し替えたら false にする
+    haqScoring: 'no-aids-adjustment',          // 道具・介助による引き上げなし
+    haqSource: 'hospital-worksheet'            // 病院の評価ワークシートの文言
   };
   $('json').textContent = JSON.stringify(record, null, 2);
   if (preview) { $('sendBtn').disabled = true; $('sendMsg').textContent = '確認用ページでは送れません。本番用のページ（GitHubに置くもの）で使えます。'; }
@@ -282,8 +292,8 @@ $('nextBtn').addEventListener('click', () => $('confirmBox').classList.add('show
 $('noBtn').addEventListener('click', () => $('confirmBox').classList.remove('show'));
 $('yesBtn').addEventListener('click', () => {
   record = null; receipt.value = ''; $('startBtn').disabled = true;
-  ['painVas', 'ptgaVas'].forEach(id => { const s = $(id); s.value = 50; s.classList.add('untouched'); touched[id] = false; });
-  ['painHint', 'ptgaHint'].forEach(id => { $(id).textContent = 'まだ入力されていません'; $(id).classList.remove('ok'); });
+  ['painVas', 'ptgaVas', 'moodVas'].forEach(id => { const s = $(id); s.value = 50; s.classList.add('untouched'); touched[id] = false; });
+  ['painHint', 'ptgaHint', 'moodHint'].forEach(id => { $(id).textContent = 'まだ入力されていません'; $(id).classList.remove('ok'); });
   $('toHaqBtn').disabled = true;
   resetHaq(); buildHaq();
   $('json').textContent = ''; $('sendMsg').textContent = ''; $('sendBtn').disabled = false;

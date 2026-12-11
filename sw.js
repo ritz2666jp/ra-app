@@ -1,6 +1,6 @@
 // オフライン用の仕組み（サービスワーカー）
 // ページを直したら、下の番号を v2, v3… と変えると、iPadに新しい版が入ります。
-const CACHE = 'ra-intake-v2';
+const CACHE = 'ra-intake-v4';
 const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
