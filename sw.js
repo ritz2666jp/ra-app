@@ -1,10 +1,14 @@
 // オフライン用の仕組み（サービスワーカー）
-// ページを直したら、下の番号を v2, v3… と変えると、iPadに新しい版が入ります。
-const CACHE = 'ra-intake-v4';
+// 方針：ネットにつながっていれば、まず最新版を取りに行く（ネット優先）。
+//       つながっていないときだけ、iPadに覚えておいた版を使う。
+// ページを直したら、下の番号を v6, v7… と変えてください。
+const CACHE = 'ra-intake-v6';
 const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  // cache:'reload' … ブラウザの一時保存ではなく、必ずGitHubから取り直して覚える
+  e.waitUntil(caches.open(CACHE).then(c =>
+    c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -14,7 +18,19 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// まず覚えたページを使い、なければネットから取る
 self.addEventListener('fetch', e => {
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(req, { cache: 'no-cache' })          // ネット優先（変わっていなければ通信は小さく済む）
+      .then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy));   // 最新版を覚え直す
+        }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true })   // オフラインのときは覚えた版
+        .then(r => r || caches.match('./index.html')))
+  );
 });
