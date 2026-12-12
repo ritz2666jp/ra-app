@@ -1,278 +1,313 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>FM問診</title>
-<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="FM問診">
-<meta name="theme-color" content="#2f6f8f">
+<meta name="apple-mobile-web-app-title" content="RA問診">
+<link rel="manifest" href="manifest.json">
+<title>RA問診 iPad入力画面（確認用）</title>
+<meta name="claude:search" content="関節リウマチ外来で患者さんがiPadに入力する問診画面の試作です。受付番号の入力、疼痛VAS・患者全般VAS・気分VASのスライダー、HAQ形式の日常生活動作の質問、Macへ送るボタンがあります。白地に青いボタンの、大きな文字のフォーム画面です。">
 <style>
-  :root { --main:#2f6f8f; --sel:#e8783c; --bg:#f6f7f9; --line:#d5d9de; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
-         background:var(--bg); color:#222; font-size:22px; line-height:1.6; }
-  header { background:var(--main); color:#fff; padding:14px 24px; font-size:20px; display:flex; justify-content:space-between; }
-  #bar { height:8px; background:#cfe0e8; } #bar div { height:100%; background:var(--sel); width:0; transition:width .3s; }
-  main { max-width:900px; margin:0 auto; padding:24px; }
-  h2 { font-size:28px; margin:8px 0 6px; } .note { color:#555; font-size:19px; margin:0 0 18px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
-  .region { margin:14px 0 4px; font-size:18px; color:var(--main); font-weight:bold; }
-  button.opt { display:block; width:100%; min-height:64px; padding:12px 16px; font-size:22px; text-align:left;
-       border:2px solid var(--line); border-radius:14px; background:#fff; color:#222; margin:0 0 10px; }
-  .grid button.opt { margin:0; text-align:center; }
-  button.opt.on { border-color:var(--sel); background:#fdeee5; font-weight:bold; }
-  .nums { display:grid; grid-template-columns:repeat(11,1fr); gap:6px; }
-  .nums button.opt { text-align:center; padding:12px 0; margin:0; }
-  .ends { display:flex; justify-content:space-between; font-size:17px; color:#555; margin-top:4px; }
-  .q { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin:0 0 14px; }
-  .q .label { font-weight:bold; margin-bottom:8px; }
-  .row4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } .row4 button.opt { margin:0; text-align:center; font-size:19px; }
-  .row8 { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; } .row8 button.opt { margin:0; text-align:center; }
-  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .row2 button.opt { margin:0; text-align:center; }
-  footer { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 24px;
-           display:flex; gap:12px; justify-content:space-between; }
-  footer button { font-size:22px; padding:14px 30px; border-radius:12px; border:none; }
-  #back { background:#e3e6ea; } #next { background:var(--main); color:#fff; min-width:220px; }
-  #next:disabled { background:#9bb5c2; }
-  input[type=text] { font-size:26px; padding:12px; width:100%; border:2px solid var(--line); border-radius:12px; }
-  .warn { color:#b3261e; font-size:18px; min-height:1.6em; }
-  .draft { font-size:14px; color:#999; }
+/* VOICE: clinical, calm, large type for patients
+   IDEA: a paper questionnaire on a clipboard
+   PICTURE: the form itself
+   COLOUR and TYPE: white cards on light grey, blue buttons; system Japanese font
+   LAYOUT: one calm column, screens in turn */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#15181c);--card:light-dark(#fff,#20252b);--ink:light-dark(#222,#eceef1);--sub:light-dark(#555,#aab1ba);--btn:#2b6cb0;--pick:light-dark(#dbe8f7,#26435f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+.banner{display:none;font-size:17px;color:var(--sub);border:1px dashed var(--sub);border-radius:10px;padding:10px 12px;margin-bottom:20px}
+.preview .banner{display:block}
+h1{font-size:32px;line-height:1.2;margin:8px 0 18px}
+h2{font-size:24px;margin:0 0 12px}
+.card{background:var(--card);border-radius:14px;padding:22px;margin-bottom:22px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.q{font-size:25px;margin:0 0 18px;line-height:1.5}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:19px;color:var(--sub);margin-top:6px}
+input[type=range]{width:100%;height:56px}
+input[type=range].untouched{opacity:.35}
+input[type=text]{font-size:30px;padding:10px;width:100%;border-radius:8px;border:1px solid var(--sub);background:var(--card);color:var(--ink)}
+.hint{font-size:18px;color:#c0392b;margin-top:8px}.hint.ok{color:#2a7a4a}
+button{font-size:24px;min-height:62px;padding:12px 24px;border:none;border-radius:10px;background:var(--btn);color:#fff;width:100%;margin-top:10px;cursor:pointer}
+button:disabled{background:#9aa3b0;cursor:default}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #f0a500;outline-offset:2px}
+.sub{background:#666}
+.screen{display:none}.screen.active{display:block}
+.note{font-size:18px;color:var(--sub)}
+pre{background:light-dark(#f0f0f0,#2a3037);padding:12px;border-radius:8px;font-size:17px;overflow-x:auto;white-space:pre-wrap}
+.dialog{display:none;border:2px solid var(--btn);border-radius:12px;padding:14px;margin-top:12px}.dialog.show{display:block}
+.row{display:flex;gap:10px}.row button{margin-top:6px}
+.item{padding:12px 0;border-top:1px solid light-dark(#e5e7eb,#333a42)}
+.item:first-of-type{border-top:0}
+.itext{margin:0 0 10px;font-size:23px}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.choices label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:66px;padding:6px;border:1px solid var(--sub);border-radius:10px;font-size:19px;line-height:1.3;cursor:pointer}
+.choices input{position:absolute;opacity:0;pointer-events:none}
+.choices label:has(input:checked){background:var(--pick);border-color:var(--btn);font-weight:700}
+.placeholder{color:var(--sub)}
+@media(max-width:600px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header><span>問診票（線維筋痛症外来）</span><span id="step"></span></header>
-<div id="bar"><div></div></div>
-<main id="main"></main>
-<footer><button id="back">もどる</button><span class="warn" id="warn"></span><button id="next">つぎへ</button></footer>
+<main>
+<p class="banner">確認用の試作です。質問文は病院の「患者さま評価ワークシート」の文言です。この確認用ページでは「Macへ送る」は押せません（本番用のページで使えます）。</p>
+
+<!-- 画面A：スタッフが受付番号を入れる -->
+<div class="screen active" id="screenStaff">
+  <h1>（スタッフ用）受付番号の入力</h1>
+  <div class="card">
+    <p class="q">受付番号を入れてから、iPadを患者さんに渡してください。<br><span class="note">氏名は入れません。</span></p>
+    <input type="text" id="receiptNo" inputmode="numeric" placeholder="例：123" aria-label="受付番号">
+    <button id="startBtn" disabled>患者さんの入力を始める</button>
+  </div>
+</div>
+
+<!-- 画面B：VAS -->
+<div class="screen" id="screenVas">
+  <h1>今日の状態を教えてください</h1>
+  <div class="card">
+    <p class="q"><b>患者さまによる疼痛評価</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
+    <input type="range" id="painVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="痛み">
+    <div class="ends"><span>痛み無し</span><span>これまでに感じた最大の痛み</span></div>
+    <div class="hint" id="painHint">まだ入力されていません</div>
+  </div>
+  <div class="card">
+    <p class="q"><b>患者さまによる疾患活動性の全般的評価</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
+    <input type="range" id="ptgaVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="全体の調子">
+    <div class="ends"><span>具合の悪い所が全くない</span><span>これまでで最も具合が悪い</span></div>
+    <div class="hint" id="ptgaHint">まだ入力されていません</div>
+  </div>
+  <div class="card">
+    <p class="q"><b>今日のあなたの気分は？</b><br><span class="note">線の上の、あてはまる位置に印を動かしてください。</span></p>
+    <input type="range" id="moodVas" min="0" max="100" step="1" value="50" class="untouched" aria-label="今日の気分">
+    <div class="ends"><span>幸せ</span><span>悲しい</span></div>
+    <div class="hint" id="moodHint">まだ入力されていません</div>
+  </div>
+  <button id="toHaqBtn" disabled>次へ（日常生活の質問）</button>
+</div>
+
+<!-- 画面C：HAQ（中身は下のスクリプトの HAQ_TEXT から作ります） -->
+<div class="screen" id="screenHaq">
+  <h1>ふだんの生活について</h1>
+  <p class="q" id="haqIntro"></p>
+  <div id="haqArea"></div>
+  <p class="hint" id="haqLeft"></p>
+  <button id="haqDoneBtn" disabled>入力を終わる</button>
+</div>
+
+<!-- 画面D：スタッフがMacへ送る -->
+<div class="screen" id="screenSend">
+  <h1>ありがとうございました</h1>
+  <div class="card">
+    <p class="q">iPadをスタッフにお返しください。</p>
+    <p class="note">（スタッフ用）「Macへ送る」を押し、出てきた画面でAirDropを選んで、診察室のMacを選んでください。</p>
+    <button id="sendBtn">Macへ送る</button>
+    <p class="note" id="sendMsg"></p>
+    <details><summary class="note">（スタッフ用）送るデータの中身を見る</summary><pre id="json"></pre></details>
+    <button id="nextBtn" class="sub">送信済み：次の患者さんへ（入力を消す）</button>
+    <div class="dialog" id="confirmBox">
+      <p>Macに届いたことを確認しましたか？入力を消して最初に戻ります。</p>
+      <div class="row"><button id="yesBtn">消して戻る</button><button id="noBtn" class="sub">やめる</button></div>
+    </div>
+  </div>
+</div>
+</main>
 
 <script>
-'use strict';
-/* =========================================================================
-   設定：質問の文言
-   - ACR 2016 の項目内容は Wolfe F, et al. Semin Arthritis Rheum 2016;46:319-329（Table 3）による。
-     日本語の言い回しは本システム用の仮の文言（公式の日本語版ではない）。
-   - JFIQ の文言は【仮置き】。お手元の JFIQ 原本の文言・選択肢に必ず置き換えてください。
-   ========================================================================= */
-const SCHEMA = 'fm-system/v1';
-const WPI_SITES = [
-  ['左上半身',[['L_shoulder','左肩'],['L_upperarm','左の二の腕'],['L_lowerarm','左の前腕（ひじ〜手首）'],['L_jaw','左あご']]],
-  ['右上半身',[['R_shoulder','右肩'],['R_upperarm','右の二の腕'],['R_lowerarm','右の前腕（ひじ〜手首）'],['R_jaw','右あご']]],
-  ['左下半身',[['L_hip','左おしり・股関節'],['L_upperleg','左太もも'],['L_lowerleg','左すね・ふくらはぎ']]],
-  ['右下半身',[['R_hip','右おしり・股関節'],['R_upperleg','右太もも'],['R_lowerleg','右すね・ふくらはぎ']]],
-  ['からだの中心',[['neck','首'],['upperback','背中（上のほう）'],['lowerback','腰'],['chest','胸'],['abdomen','おなか']]],
-];
-const SEVERITY = ['0 問題なし','1 軽い・ときどき','2 中くらい・かなり','3 重い・いつも生活に支障'];
-const CORE = [
-  ['fatigue','疲れやすさ'],
-  ['unrefreshed','朝起きたときの疲れ（寝ても疲れがとれない）'],
-  ['cognitive','考えること・覚えることの問題（集中できない、もの忘れなど）'],
-];
-const SIXMONTH = [
-  ['headache','頭痛'],
-  ['lowerAbdominal','下腹部の痛みやけいれん'],
-  ['depression','気分の落ち込み（ゆううつ）'],
-];
-// ---- JFIQ（仮置き：原本に置き換え） ----
-const JFIQ_Q1_LABEL = '【問1】この1週間、次のことがどのくらいできましたか';
-const JFIQ_Q1_CHOICES = ['いつもできた','たいていできた','ときどきできた','できなかった']; // 0-3（仮）
-const JFIQ_Q1_ITEMS = [ // 下位項目（仮。原本の項目数・文言に合わせて増減してください）
-  '買い物に行く','洗濯をする','食事のしたくをする','手で食器を洗う','掃除機をかける',
-  'ふとん・ベッドを整える','数百メートル歩く','友人や親戚を訪ねる','庭仕事・草とり',
-  '車を運転する','階段をのぼる'
-];
-const JFIQ_Q2 = '【問2】この1週間で、気分よく過ごせた日は何日ありましたか';
-const JFIQ_Q3 = '【問3】この1週間で、症状のために仕事（家事を含む）を休んだ日は何日ありましたか';
-const JFIQ_VAS = [ // 問4〜10（0〜10）（仮）
-  ['【問4】仕事（家事を含む）をするとき、痛みなどの症状でどのくらい困りましたか','まったく困らない','とても困った'],
-  ['【問5】痛みはどのくらいでしたか','痛みなし','とても強い痛み'],
-  ['【問6】疲れはどのくらいでしたか','疲れなし','とても疲れた'],
-  ['【問7】朝起きたときの気分はどうでしたか','よく休めた','とても疲れていた'],
-  ['【問8】こわばりはどのくらいでしたか','こわばりなし','とても強いこわばり'],
-  ['【問9】不安や緊張はどのくらいでしたか','まったくない','とても強い'],
-  ['【問10】気分の落ち込み（ゆううつ）はどのくらいでしたか','まったくない','とても強い'],
-];
+{
+// =====================================================================
+// ★ HAQの文言はここだけ。正式な日本語版の文言が手に入ったら、
+//   「仮」の文字をそのまま正式な文言に書き換えます（順番は変えない）。
+//   HAQは8つのカテゴリー・20項目、答えは0〜3の4段階です。
+// =====================================================================
+const HAQ_TEXT = {
+  // 出典：病院の「患者さま評価ワークシート」（用紙に出典・配布元の記載なし）
+  intro: 'それぞれの質問に、いちばん近いものを1つ選んでください。',   // ※この1文は用紙になく、こちらで足したもの
+  answers: ['何の困難もない', '幾らか困難である', 'かなり困難である', 'できない'],
+  categories: [
+    { id: 'dressing', title: '衣服着脱、及び身支度', items: [
+      '靴ひもを結び、ボタン掛けも含め自分で身支度できますか',
+      '自分で洗髪できますか' ] },
+    { id: 'arising', title: '起立', items: [
+      '肘無し、背もたれの垂直な椅子から立ち上がれますか',
+      '就寝、起床の動作ができますか' ] },
+    { id: 'eating', title: '食事', items: [
+      '皿の肉を切る事ができますか',
+      'いっぱいに水が入っている茶碗やコップを口元まで運べますか',
+      '新しい牛乳のパックの口を開けれますか' ] },
+    { id: 'walking', title: '歩行', items: [
+      '戸外で平坦な地面を歩けますか',
+      '階段を5段登れますか' ] },
+    { id: 'hygiene', title: '衛生', items: [
+      '身体全体を洗いタオルで拭く事ができますか',
+      '浴槽につかる事ができますか',
+      'トイレに座ったり立ったりできますか' ] },
+    { id: 'reach', title: '伸展', items: [
+      '頭上にある2kgぐらいの物に手を伸ばして掴み、下に降ろせますか',
+      '腰を曲げ床にある衣類を拾いあげれますか' ] },
+    { id: 'grip', title: '握力', items: [
+      '自動車のドアを開けれますか',
+      '開封済の広口のビンの蓋を開けれますか',
+      '蛇口の開閉ができますか' ] },
+    { id: 'activity', title: '活動', items: [
+      '用事や買物で出掛ける事ができますか',
+      '車の乗り降りが出来ますか',
+      '掃除機をかけたり、庭掃除などの家事が出来ますか' ] }   // ※最後の「すか」は写真で切れていたため推定
+  ]
+};
 
-/* ========================= 状態（端末には保存しない） ========================= */
-let A, page;
-function reset() {
-  A = { patientId:'', painSites:[], symptoms:{}, durationAtLeast3Months:null,
-        jfiq:{ q1:JFIQ_Q1_ITEMS.map(()=>null), q2:null, q3:null, q4to10:JFIQ_VAS.map(()=>null) } };
-  page = 0;
+// ---------------------------------------------------------------------
+// HAQ-DI の計算（出典：Stanford HAQ 説明書）
+// ・カテゴリーの点 = そのカテゴリーの項目のうち最高点
+// ・病院の用紙に「道具・介助」の欄がないため、2点への引き上げは行わない
+//   （説明書でいう、補助具による調整をしない計算）
+// ・6カテゴリー以上の回答が必要。合計 ÷ 回答したカテゴリー数
+// ---------------------------------------------------------------------
+function haqDI(ans) {
+  let sum = 0, n = 0;
+  for (const c of HAQ_TEXT.categories) {
+    const vals = ans[c.id].items.filter(v => v !== null);
+    if (vals.length === 0) continue;
+    let s = Math.max(...vals);
+    sum += s; n++;
+  }
+  return n >= 6 ? Math.round(sum / n * 1000) / 1000 : null;
 }
-reset();
 
-const $ = s => document.querySelector(s);
-const el = (tag, attrs, ...kids) => { const e = document.createElement(tag);
-  Object.entries(attrs||{}).forEach(([k,v]) => k==='onclick' ? e.onclick=v : e.setAttribute(k,v));
-  kids.forEach(k => e.append(k)); return e; };
-function optBtn(text, on, fn) { const b = el('button',{class:'opt'+(on?' on':'')},text); b.onclick = () => { fn(); render(); }; return b; }
+// ---------- ここから画面の動き ----------
+const $ = id => document.getElementById(id);
+const preview = window.self !== window.top;   // claude.ai の確認用ページの中で開いているか
+if (preview) document.body.classList.add('preview');
 
-/* ========================= 画面 ========================= */
-const PAGES = [
-  { // 0: スタッフ用
-    title:'受付（スタッフが入力）',
-    draw(m){
-      m.append(el('p',{class:'note'},'患者IDを入力して「つぎへ」を押し、iPadを患者さんにお渡しください。氏名は入力しません。'));
-      const i = el('input',{type:'text',inputmode:'numeric',autocomplete:'off',value:A.patientId,placeholder:'患者ID'});
-      i.oninput = () => { A.patientId = i.value.replace(/[^0-9A-Za-z\-]/g,''); updateNext(); };
-      m.append(i); setTimeout(()=>i.focus(),50);
-    },
-    ok: () => A.patientId.length > 0,
-  },
-  { // 1: WPI
-    title:'この1週間に、痛みがあった場所',
-    draw(m){
-      m.append(el('p',{class:'note'},'痛みがあった場所をすべて押してください（もう一度押すと取り消し）。「左」「右」はあなた自身から見た左右です。痛みがなければ、どこも押さずに「つぎへ」。'));
-      WPI_SITES.forEach(([rg, sites]) => {
-        m.append(el('div',{class:'region'},rg));
-        const g = el('div',{class:'grid'});
-        sites.forEach(([id,ja]) => g.append(optBtn(ja, A.painSites.includes(id), () => {
-          A.painSites = A.painSites.includes(id) ? A.painSites.filter(x=>x!==id) : [...A.painSites, id];
-        })));
-        m.append(g);
-      });
-    },
-    ok: () => true,
-  },
-  { // 2: SSS 中核3症状
-    title:'この1週間の症状の程度',
-    draw(m){
-      m.append(el('p',{class:'note'},'それぞれ、いちばん近いものを1つ選んでください。'));
-      CORE.forEach(([k,label]) => {
-        const q = el('div',{class:'q'}, el('div',{class:'label'},label));
-        const r = el('div',{class:'row4'});
-        SEVERITY.forEach((t,v) => r.append(optBtn(t, A.symptoms[k]===v, () => A.symptoms[k]=v)));
-        q.append(r); m.append(q);
-      });
-    },
-    ok: () => CORE.every(([k]) => A.symptoms[k] !== undefined),
-  },
-  { // 3: 6か月の症状 + 期間
-    title:'この6か月の症状',
-    draw(m){
-      m.append(el('p',{class:'note'},'この6か月の間に、次の症状で困ったことがありますか。'));
-      SIXMONTH.forEach(([k,label]) => {
-        const q = el('div',{class:'q'}, el('div',{class:'label'},label));
-        const r = el('div',{class:'row2'});
-        r.append(optBtn('はい', A.symptoms[k]===true, () => A.symptoms[k]=true));
-        r.append(optBtn('いいえ', A.symptoms[k]===false, () => A.symptoms[k]=false));
-        q.append(r); m.append(q);
-      });
-      const q = el('div',{class:'q'}, el('div',{class:'label'},'これまでお答えいただいた痛みや症状は、だいたい3か月以上続いていますか'));
-      const r = el('div',{class:'row2'});
-      r.append(optBtn('はい', A.durationAtLeast3Months===true, () => A.durationAtLeast3Months=true));
-      r.append(optBtn('いいえ', A.durationAtLeast3Months===false, () => A.durationAtLeast3Months=false));
-      q.append(r); m.append(q);
-    },
-    ok: () => SIXMONTH.every(([k]) => typeof A.symptoms[k]==='boolean') && A.durationAtLeast3Months !== null,
-  },
-  { // 4: JFIQ 問1
-    title:'日常生活について（1）',
-    draw(m){
-      m.append(el('p',{class:'note'}, JFIQ_Q1_LABEL + '。その動作をしていない場合は、とばしてかまいません。'));
-      m.append(el('p',{class:'draft'},'※文言は仮置きです（JFIQ原本に置き換え予定）'));
-      JFIQ_Q1_ITEMS.forEach((label,i) => {
-        const q = el('div',{class:'q'}, el('div',{class:'label'},label));
-        const r = el('div',{class:'row4'});
-        JFIQ_Q1_CHOICES.forEach((t,v) => r.append(optBtn(t, A.jfiq.q1[i]===v, () => A.jfiq.q1[i] = (A.jfiq.q1[i]===v ? null : v))));
-        q.append(r); m.append(q);
-      });
-    },
-    ok: () => A.jfiq.q1.some(v => v !== null),
-  },
-  { // 5: JFIQ 問2・3
-    title:'日常生活について（2）',
-    draw(m){
-      m.append(el('p',{class:'draft'},'※文言は仮置きです（JFIQ原本に置き換え予定）'));
-      [['q2',JFIQ_Q2],['q3',JFIQ_Q3]].forEach(([k,label]) => {
-        const q = el('div',{class:'q'}, el('div',{class:'label'},label));
-        const r = el('div',{class:'row8'});
-        for (let d=0; d<=7; d++) r.append(optBtn(d+'日', A.jfiq[k]===d, () => A.jfiq[k]=d));
-        q.append(r); m.append(q);
-      });
-    },
-    ok: () => A.jfiq.q2 !== null && A.jfiq.q3 !== null,
-  },
-  { // 6: JFIQ 問4〜10
-    title:'この1週間の状態',
-    draw(m){
-      m.append(el('p',{class:'note'},'0〜10の数字から、いちばん近いものを1つ選んでください。'));
-      m.append(el('p',{class:'draft'},'※文言は仮置きです（JFIQ原本に置き換え予定）'));
-      JFIQ_VAS.forEach(([label,lo,hi],i) => {
-        const q = el('div',{class:'q'}, el('div',{class:'label'},label));
-        const r = el('div',{class:'nums'});
-        for (let v=0; v<=10; v++) r.append(optBtn(String(v), A.jfiq.q4to10[i]===v, () => A.jfiq.q4to10[i]=v));
-        q.append(r, el('div',{class:'ends'}, el('span',{},'0 '+lo), el('span',{},hi+' 10')));
-        m.append(q);
-      });
-    },
-    ok: () => A.jfiq.q4to10.every(v => v !== null),
-  },
-  { // 7: 完了・送信
-    title:'ご協力ありがとうございました',
-    draw(m){
-      m.append(el('p',{class:'note'},'iPadを受付・スタッフにお返しください。'));
-      m.append(el('hr'));
-      m.append(el('p',{},'【スタッフ用】下のボタンで回答ファイルを作り、AirDropでMacに送ってください。'));
-      const b = el('button',{class:'opt on'},'回答ファイルを作ってMacに送る');
-      b.onclick = shareAnswers; m.append(b);
-      const c = el('button',{class:'opt'},'送信が終わったら：この端末の回答を消去して次の方へ');
-      c.onclick = () => { if (confirm('この端末の回答を消去します。Macへの送信は終わりましたか？')) { reset(); render(); } };
-      m.append(c);
-    },
-    ok: () => false,
-  },
-];
+let record = null;
+let haqAns = {};
+function resetHaq() {
+  haqAns = {};
+  HAQ_TEXT.categories.forEach(c => { haqAns[c.id] = { items: Array(c.items.length).fill(null) }; });
+}
 
-function buildRecord() {
-  const now = new Date();
-  const pad = n => String(n).padStart(2,'0');
-  const stamp = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  return {
-    filename: `fm_${A.patientId}_${stamp}.json`,
-    body: { schema: SCHEMA, patientId: A.patientId, answeredAt: now.toISOString(),
-            acr2016: { painSites: A.painSites, symptoms: A.symptoms, durationAtLeast3Months: A.durationAtLeast3Months },
-            jfiq: { q1: A.jfiq.q1, q2: A.jfiq.q2, q3: A.jfiq.q3, q4to10: A.jfiq.q4to10,
-                    q1Items: JFIQ_Q1_ITEMS.length } },
+const show = id => {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
+};
+
+// HAQ画面を組み立てる（文言は textContent で入れる）
+function buildHaq() {
+  $('haqIntro').textContent = HAQ_TEXT.intro;
+  const area = $('haqArea');
+  area.innerHTML = '';
+  HAQ_TEXT.categories.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h = document.createElement('h2'); h.textContent = c.title; card.appendChild(h);
+    c.items.forEach((txt, i) => {
+      const item = document.createElement('div'); item.className = 'item';
+      const p = document.createElement('p'); p.className = 'itext'; p.textContent = txt; item.appendChild(p);
+      const ch = document.createElement('div'); ch.className = 'choices';
+      HAQ_TEXT.answers.forEach((a, score) => {
+        const lab = document.createElement('label');
+        const r = document.createElement('input');
+        r.type = 'radio'; r.name = `${c.id}_${i}`; r.value = score;
+        r.addEventListener('change', () => { haqAns[c.id].items[i] = score; updateHaqLeft(); });
+        lab.appendChild(r); lab.appendChild(document.createTextNode(a));
+        ch.appendChild(lab);
+      });
+      item.appendChild(ch); card.appendChild(item);
+    });
+    area.appendChild(card);
+  });
+  updateHaqLeft();
+}
+function updateHaqLeft() {
+  const left = HAQ_TEXT.categories.reduce((n, c) => n + haqAns[c.id].items.filter(v => v === null).length, 0);
+  $('haqLeft').textContent = left ? `まだ答えていない質問が ${left} 個あります` : '';
+  $('haqDoneBtn').disabled = left > 0;
+}
+
+// 画面A
+const receipt = $('receiptNo');
+receipt.addEventListener('input', () => { $('startBtn').disabled = receipt.value.trim() === ''; });
+$('startBtn').addEventListener('click', () => show('screenVas'));
+
+// 画面B
+const touched = { painVas: false, ptgaVas: false, moodVas: false };
+const setup = (id, hintId) => {
+  const s = $(id);
+  s.addEventListener('input', () => {
+    touched[id] = true; s.classList.remove('untouched');
+    $(hintId).textContent = '入力しました'; $(hintId).classList.add('ok');
+    $('toHaqBtn').disabled = !(touched.painVas && touched.ptgaVas && touched.moodVas);
+  });
+};
+setup('painVas', 'painHint'); setup('ptgaVas', 'ptgaHint'); setup('moodVas', 'moodHint');
+$('toHaqBtn').addEventListener('click', () => show('screenHaq'));
+
+// 画面C → D
+$('haqDoneBtn').addEventListener('click', () => {
+  record = {
+    format: 'ra-intake-v4',
+    receiptNo: receipt.value.trim(),
+    recordedAt: new Date().toISOString(),
+    painVas_mm: Number($('painVas').value),
+    ptgaVas_mm: Number($('ptgaVas').value),
+    moodVas_mm: Number($('moodVas').value),     // 今日の気分 0（幸せ）〜100（悲しい）
+    haq: JSON.parse(JSON.stringify(haqAns)),   // 各項目の答え（0〜3）
+    haqDI: haqDI(haqAns),
+    haqScoring: 'no-aids-adjustment',          // 道具・介助による引き上げなし
+    haqSource: 'hospital-worksheet'            // 病院の評価ワークシートの文言
   };
-}
-async function shareAnswers() {
-  const { filename, body } = buildRecord();
-  const blob = new Blob([JSON.stringify(body, null, 1)], { type: 'application/json' });
-  const file = new File([blob], filename, { type: 'application/json' });
-  try {
-    const isTablet = navigator.maxTouchPoints > 1;  // iPad では共有シート（AirDrop）、Mac ではダウンロード
-    if (isTablet && navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: filename });  // 共有シート → AirDrop
-      return;
-    }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  // 共有が使えない環境（file:// で開いた場合など）：ダウンロード
-  const a = el('a', { href: URL.createObjectURL(blob), download: filename });
-  document.body.append(a); a.click(); a.remove();
-  alert('「' + filename + '」をダウンロードしました。ファイルアプリから AirDrop でMacに送ってください（Macで開いている場合は「ダウンロード」フォルダに保存されます）。');
-}
+  $('json').textContent = JSON.stringify(record, null, 2);
+  if (preview) { $('sendBtn').disabled = true; $('sendMsg').textContent = '確認用ページでは送れません。本番用のページ（GitHubに置くもの）で使えます。'; }
+  show('screenSend');
+});
 
-function updateNext() { const p = PAGES[page]; $('#next').disabled = !p.ok(); $('#warn').textContent = ''; }
-function render() {
-  const p = PAGES[page], m = $('#main');
-  m.innerHTML = ''; m.append(el('h2',{},p.title)); p.draw(m);
-  $('#step').textContent = page===0 ? '' : `${page} / ${PAGES.length-1}`;
-  $('#bar div').style.width = (page/(PAGES.length-1)*100)+'%';
-  $('#back').style.visibility = (page===0 || page===PAGES.length-1) ? 'hidden' : 'visible';
-  $('#next').style.visibility = page===PAGES.length-1 ? 'hidden' : 'visible';
-  $('#next').textContent = page===PAGES.length-2 ? '回答を終える' : 'つぎへ';
-  updateNext();
+// 画面D：共有画面（AirDrop）で送る
+function fileName() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  return `RA_${record.receiptNo.replace(/[^0-9A-Za-z-]/g, '')}_${stamp}.json`;
 }
-$('#next').onclick = () => { if (!PAGES[page].ok()) { $('#warn').textContent='未回答の項目があります'; return; } page++; render(); window.scrollTo(0,0); };
-$('#back').onclick = () => { if (page>0) { page--; render(); window.scrollTo(0,0); } };
-window.addEventListener('beforeunload', e => { if (page>0) { e.preventDefault(); e.returnValue=''; } });
-render();
-// オフラインでも開けるようにする（https のときだけ動く）
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+$('sendBtn').addEventListener('click', async () => {
+  const msg = $('sendMsg');
+  const file = new File([JSON.stringify(record, null, 2)], fileName(), { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      msg.textContent = '共有画面を閉じました。Macに届いたか確認してから「次の患者さんへ」を押してください。';
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      msg.textContent = 'ファイルとして保存しました（ファイルApp → ダウンロード）。そこからAirDropで送ってください。';
+    }
+  } catch (e) {
+    msg.textContent = '送信を取り消しました。もう一度「Macへ送る」を押せます。';
+  }
+});
+
+// 次の患者さんへ：すべて消して最初に戻る
+$('nextBtn').addEventListener('click', () => $('confirmBox').classList.add('show'));
+$('noBtn').addEventListener('click', () => $('confirmBox').classList.remove('show'));
+$('yesBtn').addEventListener('click', () => {
+  record = null; receipt.value = ''; $('startBtn').disabled = true;
+  ['painVas', 'ptgaVas', 'moodVas'].forEach(id => { const s = $(id); s.value = 50; s.classList.add('untouched'); touched[id] = false; });
+  ['painHint', 'ptgaHint', 'moodHint'].forEach(id => { $(id).textContent = 'まだ入力されていません'; $(id).classList.remove('ok'); });
+  $('toHaqBtn').disabled = true;
+  resetHaq(); buildHaq();
+  $('json').textContent = ''; $('sendMsg').textContent = ''; $('sendBtn').disabled = false;
+  $('confirmBox').classList.remove('show');
+  show('screenStaff');
+});
+
+resetHaq(); buildHaq();
+
+// ネットがなくても開けるように（本番用ページのみ。確認用ページでは使えないので何もしない）
+if (!preview && 'serviceWorker' in navigator) {
+  // updateViaCache:'none' … sw.js を確かめるとき、ブラウザの一時保存を使わずに毎回取りに行く
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+}
 }
 </script>
 </body>
