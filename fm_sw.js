@@ -3,7 +3,7 @@
 // 回答データはここでは一切扱いません（画面のファイルだけを覚えます）。
 // ページを直したら、下の番号を v2, v3… と変えてください。
 // 同じアドレス（ritz2666jp.github.io）にRA問診もあるので、消すのは「fm-intake-」で始まる古い版だけにする。
-const CACHE = 'fm-intake-v4';
+const CACHE = 'fm-intake-v5';
 const FILES = ['./fm.html', './fm_manifest.json'];
 
 self.addEventListener('install', e => {
